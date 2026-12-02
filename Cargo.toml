@@ -1,6 +1,6 @@
 [package]
 name = "ikigai-runbook"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Brian Sletten <brian.sletten@gmail.com>"]
@@ -11,13 +11,11 @@ keywords = ["ikigai", "roc", "htmx", "hypermedia", "runbook"]
 categories = ["web-programming"]
 
 [dependencies]
-# Core 0.3 scopes held content to the delivering principal and makes unscoped writes
-# root-only (scoped content store, ledger #2965).
-# core 0.4.0 (scope opacity, structured denials; the cascade, epic #3893, ledger #3932).
-ikigai-core = "0.4.0"
+# Core 0.5 cascade: 0.5.7 turns clean reuse on by default.
+ikigai-core = "0.5.7"
 # Structured (application/json) representation for non-HTML hosts — the TUI sources
-# it to drive step-running by number. 0.12.0 is its release on core 0.4 (the cascade).
-ikigai-fn = "0.12.0"
+# it to drive step-running by number.
+ikigai-fn = "0.13.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 percent-encoding = "2"
@@ -33,22 +31,22 @@ futures = "0.3"
 # DATATYPES and FAILURES on by default, 0.12.0 BODIES and BODY-INPUTS on by default (ledger
 # #2559). 0.14.0 moves the recipe to core 0.3 (ledger #3072). 0.15.0 is the recipe on core 0.4
 # (the cascade, epic #3893).
-ikigai-conformance = "0.15.0"
+ikigai-conformance = "0.16.0"
 # The Bytes demo's steps, run through the real REPL engine over the modules they name
 # (`tests/bytes_demo.rs`): pipe routing lives in the engine, so only the engine shows it.
 # 0.2.5 is a TEST floor (ledger #2523): before it a map ran once more on a final newline, so the
 # Thread page's `source urn:data:thread-graphs .. urn:reason:inferred` sent an empty `graph` and was refused.
 # Measured 2026-10-30: engine 0.2.1 fails `an_edit_recomputes_only_what_read_it`; 0.2.5 (resolved at `=0.2.5`) and 0.2.11 pass.
 # Engine 0.6.0 is the first release built on core 0.4.
-ikigai-engine = "0.6.0"
-ikigai-compress = "0.6.0"
-ikigai-sniff = "0.6.0"
+ikigai-engine = "0.8.0"
+ikigai-compress = "0.7.0"
+ikigai-sniff = "0.7.0"
 # The OWL 2 RL demos' steps (`tests/reasoning_demos.rs`), run through the same engine over
 # the modules a host links for them: the reasoner (ledger #2641), `ikigai-rdf`
 # (its non-Turtle faces and `subclass_axioms`, which builds the
 # Selection demo's closure the way the hosts do), `ikigai-sparql` (one query over a closure)
 # and `ikigai-fs` (the file an edit is written to).
-ikigai-reason = "0.6.0"
-ikigai-rdf = "0.6.0"
-ikigai-sparql = "0.6.0"
-ikigai-fs = "0.6.0"
+ikigai-reason = "0.7.0"
+ikigai-rdf = "0.7.0"
+ikigai-sparql = "0.7.0"
+ikigai-fs = "0.7.0"
