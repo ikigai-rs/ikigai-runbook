@@ -130,7 +130,7 @@ static DEMOS: &[Demo] = &[
             },
             Step {
                 label: "a FOAF profile",
-                cmd: "source urn:httpGet url=https://w3id.org/people/bsletten",
+                cmd: "source urn:httpGet url=https://iriref.org/people/bsletten",
                 note: "a persistent identifier → RDF, https + CORS the whole way",
             },
         ],
@@ -210,8 +210,8 @@ static DEMOS: &[Demo] = &[
             },
             Step {
                 label: "fetch elsewhere → denied",
-                cmd: "source urn:httpGet url=https://w3id.org/people/bsletten",
-                note: "refused — w3id.org isn't in the grant; it resolves fine at full authority, \
+                cmd: "source urn:httpGet url=https://iriref.org/people/bsletten",
+                note: "refused — iriref.org isn't in the grant; it resolves fine at full authority, \
                        so the capability is the gate, not reachability",
             },
             Step {
@@ -238,7 +238,7 @@ static DEMOS: &[Demo] = &[
             },
             Step {
                 label: "my FOAF → Turtle",
-                cmd: "source urn:httpGet url=https://w3id.org/people/bsletten | urn:rdf:transrept as=text/turtle",
+                cmd: "source urn:httpGet url=https://iriref.org/people/bsletten | urn:rdf:transrept as=text/turtle",
                 note: "a live fetch with no Cache-Control → [uncacheable] every time",
             },
         ],
