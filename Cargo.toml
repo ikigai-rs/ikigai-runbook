@@ -1,6 +1,6 @@
 [package]
 name = "ikigai-runbook"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Brian Sletten <brian.sletten@gmail.com>"]
@@ -11,8 +11,8 @@ keywords = ["ikigai", "roc", "htmx", "hypermedia", "runbook"]
 categories = ["web-programming"]
 
 [dependencies]
-# Core 0.5 cascade: 0.5.7 turns clean reuse on by default.
-ikigai-core = "0.5.7"
+# Core 0.5.19 is the first release to accept match=fitted on urn:kernel:actions.
+ikigai-core = "0.5.19"
 # Structured (application/json) representation for non-HTML hosts — the TUI sources
 # it to drive step-running by number.
 ikigai-fn = "0.13.0"
