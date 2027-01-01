@@ -179,13 +179,12 @@ fn ex(local: &str) -> String {
     format!("{EX}{local}")
 }
 
-/// The `urn:action:*` lines of a `urn:kernel:actions` answer, in order.
 fn actions(ran: &Ran) -> Vec<&str> {
-    ran.ok()
-        .lines()
-        .filter(|l| l.starts_with("urn:action:"))
-        .collect()
+    ran.ok().lines().collect()
 }
+
+const ACTIONS_FOR_BOTH_TYPES: [&str; 3] =
+    ["urn:action:geocode", "urn:action:greet", "urn:action:mail"];
 
 fn wrote(ran: &Ran) {
     assert!(ran.ok().starts_with("wrote "), "{:?}", ran.out);
@@ -193,22 +192,22 @@ fn wrote(ran: &Ran) {
 
 #[test]
 fn the_selection_page_compares_the_built_map_with_the_reasoner() {
-    run_page("selection", 12, |label, ran| match label {
-        // A fitted action comes first; input-free resources ride along after it (ikigai-core's
-        // ledger #271), so only the actions are compared.
-        "have a Person" => assert_eq!(actions(ran), ["urn:action:greet"]),
-        "have an Address" => assert_eq!(actions(ran), ["urn:action:geocode"]),
-        "have both" => {
-            let actions: Vec<&str> = ran.ok().lines().collect();
-            for a in ["urn:action:greet", "urn:action:geocode", "urn:action:mail"] {
-                assert!(actions.contains(&a), "{actions:?}");
-            }
+    run_page("selection", 13, |label, ran| match label {
+        "have a Person" | "foaf:Person → greet  (subClassOf!)" => {
+            assert_eq!(actions(ran), ["urn:action:greet"])
         }
+        "the default list for a Person" => {
+            let mut lines = ran.ok().lines();
+            assert_eq!(lines.next(), Some("urn:action:greet"));
+            assert!(
+                lines.any(|line| !line.is_empty()),
+                "expected input-free actions"
+            );
+        }
+        "have an Address" => assert_eq!(actions(ran), ["urn:action:geocode"]),
+        "have both" => assert_eq!(actions(ran), ACTIONS_FOR_BOTH_TYPES),
         "run a selected action" => assert_eq!(ran.ok(), "Hello, Ada!"),
         "the alignment graph" => assert!(ran.ok().contains("subClassOf"), "{:?}", ran.out),
-        "foaf:Person → greet  (subClassOf!)" => {
-            assert!(ran.ok().lines().any(|l| l == "urn:action:greet"))
-        }
         "the same question, reasoned" => {
             let out = ran.ok();
             assert!(typed(out, &ex("ada"), SCHEMA_PERSON), "{out}");
@@ -243,7 +242,7 @@ fn the_selection_page_compares_the_built_map_with_the_reasoner() {
 
 #[test]
 fn the_reasoner_follows_an_edit_and_a_second_read_is_cached() {
-    // Step 9's note says a second run is cached; the page runs it once, so hold it here.
+    // The page runs "reason over the file" once. Check the promised cache hit here.
     let root = file_root("selection-cache");
     let engine = Engine::new(host_kernel(&root));
     let line = "source urn:reason:inferred graph=urn:file:alignment.ttl,urn:data:people";
@@ -313,12 +312,7 @@ fn domain_and_range_type_an_untyped_entity() {
                 "{out}"
             );
         }
-        "select for those types" => {
-            let actions: Vec<&str> = ran.ok().lines().collect();
-            for a in ["urn:action:greet", "urn:action:geocode", "urn:action:mail"] {
-                assert!(actions.contains(&a), "{actions:?}");
-            }
-        }
+        "select for those types" => assert_eq!(actions(ran), ACTIONS_FOR_BOTH_TYPES),
         other => panic!("no expectation for step `{other}`"),
     });
 }

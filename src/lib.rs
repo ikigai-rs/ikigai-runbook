@@ -491,10 +491,9 @@ static DEMOS: &[Demo] = &[
         id: "selection",
         label: "Selection",
         intro: "Endpoints declare the RDF *type* each input needs. `urn:kernel:actions \
-                types=…` then answers \"given entities of these types, what can I do?\" — it \
-                returns exactly the endpoints whose required typed inputs are all satisfied. \
-                Tool-selection done by the kernel: a deterministic query over the catalog, \
-                not a guess (an agent would let an LLM disambiguate only what's left). Three \
+                types=…` lists actions whose required inputs your types satisfy. By default, \
+                if any actions fit, the kernel lists them first and then offers actions that \
+                need no inputs. Add `match=fitted` to see only the fitted actions. Three \
                 toy actions are mounted — **greet** needs a Person, **geocode** needs a \
                 PostalAddress, **mail** needs both. And it *reasons*: the host loads an \
                 alignment graph (`urn:data:alignment`) with `foaf:Person rdfs:subClassOf \
@@ -508,24 +507,30 @@ static DEMOS: &[Demo] = &[
         steps: &[
             Step {
                 label: "have a Person",
+                cmd: "source urn:kernel:actions types=https://schema.org/Person match=fitted",
+                note: "only greet fits a Person",
+            },
+            Step {
+                label: "the default list for a Person",
                 cmd: "source urn:kernel:actions types=https://schema.org/Person",
-                note: "only actions whose required typed inputs are all satisfied → greet",
+                note: "The kernel lists the fitted action greet first, then offers actions that \
+                       need nothing from you.",
             },
             Step {
                 label: "have an Address",
-                cmd: "source urn:kernel:actions types=https://schema.org/PostalAddress",
-                note: "→ geocode (mail still needs a Person too)",
+                cmd: "source urn:kernel:actions types=https://schema.org/PostalAddress match=fitted",
+                note: "only geocode fits a PostalAddress because mail also needs a Person",
             },
             Step {
                 label: "have both",
                 cmd: "source urn:kernel:actions \
-                      types=https://schema.org/Person,https://schema.org/PostalAddress",
-                note: "mail unlocks as well — more types, more affordances",
+                      types=https://schema.org/Person,https://schema.org/PostalAddress match=fitted",
+                note: "geocode, greet and mail all fit when you have both types",
             },
             Step {
                 label: "run a selected action",
                 cmd: "source urn:action:greet who=Ada",
-                note: "the type is metadata for selection; invoke the action like any endpoint",
+                note: "greet says `Hello, Ada!` when you supply the name Ada",
             },
             Step {
                 label: "the alignment graph",
@@ -534,8 +539,8 @@ static DEMOS: &[Demo] = &[
             },
             Step {
                 label: "foaf:Person → greet  (subClassOf!)",
-                cmd: "source urn:kernel:actions types=http://xmlns.com/foaf/0.1/Person",
-                note: "no action requires foaf:Person — but it IS a schema:Person, so greet matches",
+                cmd: "source urn:kernel:actions types=http://xmlns.com/foaf/0.1/Person match=fitted",
+                note: "only greet fits because every foaf:Person is a schema:Person",
             },
             Step {
                 label: "the same question, reasoned",
@@ -575,9 +580,9 @@ static DEMOS: &[Demo] = &[
             },
             Step {
                 label: "the built map does not",
-                cmd: "source urn:kernel:actions types=http://example.org/Customer",
-                note: "nothing: the host built its map from urn:data:alignment when it made the \
-                       kernel, and no edit reaches it. A rebuild would, and is faster: 36 µs \
+                cmd: "source urn:kernel:actions types=http://example.org/Customer match=fitted",
+                note: "no action fits Customer. The host built its map from urn:data:alignment \
+                       when it made the kernel. Rebuilding the map picks up the edit in 36 µs \
                        here and 1.64 ms for the 860-triple alignment, 2.6 to 13 times faster \
                        than the reasoner in every measured graph. But a rebuild is host code, \
                        a new kernel with an empty cache, and covers subClassOf only. The \
@@ -667,9 +672,8 @@ static DEMOS: &[Demo] = &[
             Step {
                 label: "select for those types",
                 cmd: "source urn:kernel:actions \
-                      types=https://schema.org/Person,https://schema.org/PostalAddress",
-                note: "greet, geocode and mail: the two types the reasoner entailed, copied \
-                       here by hand, are all three actions need",
+                      types=https://schema.org/Person,https://schema.org/PostalAddress match=fitted",
+                note: "geocode, greet and mail fit the two types copied here from the reasoner",
             },
         ],
     },
@@ -1756,6 +1760,44 @@ mod tests {
                 text.lines().next(),
                 Some(format!("Runbook: {}", demo.label).as_str())
             );
+        }
+    }
+
+    #[test]
+    fn selection_notes_name_the_answers_on_every_face() {
+        let _guard = serial();
+        let selection = DEMOS.iter().find(|demo| demo.id == "selection").unwrap();
+        let queries: Vec<_> = selection
+            .steps
+            .iter()
+            .filter(|step| step.cmd.starts_with("source urn:kernel:actions "))
+            .collect();
+        let answers = [
+            "only greet fits a Person",
+            "greet first, then offers actions that need nothing from you",
+            "only geocode fits a PostalAddress",
+            "geocode, greet and mail all fit",
+            "only greet fits because every foaf:Person is a schema:Person",
+            "no action fits Customer",
+        ];
+        assert_eq!(queries.len(), answers.len());
+        for (step, answer) in queries.iter().zip(answers) {
+            assert!(
+                step.note.contains(answer),
+                "{} missing {answer}",
+                step.label
+            );
+            // Customer returns nothing even if the fitted filter is accidentally dropped.
+            assert_eq!(
+                step.cmd.contains("match=fitted"),
+                step.label != "the default list for a Person"
+            );
+        }
+        for face in PAGE_FACES {
+            let page = source("urn:runbook:selection", face);
+            for answer in answers {
+                assert!(page.contains(answer), "{face} missing {answer}");
+            }
         }
     }
 
